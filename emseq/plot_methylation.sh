@@ -14,7 +14,7 @@ set -Eeuo pipefail
 # Project locations
 PROJECT="/net/nfs-irwrsrchnas01/labs/yunroseli_grp/mchosco/Abner/emseq-test"
 SCRIPT="${PROJECT}/scripts/plot_methylation.py"
-OUTPUT_DIR="${PROJECT}/mapping/DMR_analysis/figures"
+OUTPUT_DIR="${PROJECT}/mapping/DMR_analysis_grcm39_v2_filtered_d5/figures"
 LOG_DIR="${PROJECT}/logs"
 
 # Use the Python environment that is active when this script is launched.
