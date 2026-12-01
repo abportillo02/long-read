@@ -8,8 +8,7 @@ suppressPackageStartupMessages({
 ############################################################
 # PATHS
 ############################################################
-base <- "/net/nfs-irwrsrchnas01/labs/yunroseli_grp/mchosco/Abner/emseq-test/mapping/methyl/grcm39_v2/DSS_input"
-
+base <- "/net/nfs-irwrsrchnas01/labs/yunroseli_grp/mchosco/Abner/emseq-test/mapping/methyl/grcm39_v2/DSS_input_d5"
 assays <- list(
   EMseq = list(bs  = file.path(base, "DSS_results", "BSobj.rds"),
                dmr = file.path(base, "DSS_results")),
@@ -29,6 +28,7 @@ rank_by <- "either"   # "either", "EMseq", "hmC" (percentile of |areaStat| withi
 ext     <- 500        # bp shown on each side, identical for both assays
 ylim_spec <- list(EMseq = c(0, 1), hmC = "auto")   # or e.g. hmC = c(0, 0.3)
 pdf_width <- 9; pdf_height <- 6
+label_cex <- 0.55     # size of the top-left label (smaller = less intrusive)
 
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
@@ -36,7 +36,15 @@ dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 # LOAD BSseq OBJECTS
 ############################################################
 cat("Loading BSseq objects...\n")
-bs <- lapply(assays, function(a) readRDS(a$bs))
+bs <- lapply(names(assays), function(a) {
+  b <- readRDS(assays[[a]]$bs)
+  b <- updateObject(b, verbose = TRUE)   # converts old DelayedArray-based objects
+  stopifnot(validObject(b))
+  cat(a, ": ", nrow(b), " CpGs, samples: ",
+      paste(sampleNames(b), collapse = ", "), "\n", sep = "")
+  b
+})
+names(bs) <- names(assays)
 print(bs)
 
 ############################################################
@@ -98,9 +106,16 @@ get_ylim <- function(b, reg, spec) {
 }
 
 plot_one <- function(b, reg, spec, label) {
+  # thin strip reserved at the top of the page so the label never covers the plot
+  par(oma = c(0, 0, 1.2, 0))
   tryCatch({
-    showOneDMR(reg[, c("chr", "start", "end")], b, ext = ext, ylim = get_ylim(b, reg, spec))
-    mtext(label, side = 3, line = 0.5, adj = 0, cex = 0.8)   # delete this line if it overlaps the plot title
+    showOneDMR(reg[, c("chr", "start", "end")], b, ext = ext,
+               ylim = get_ylim(b, reg, spec))
+    # label at the very top-left corner of the page, small
+    op <- par(xpd = NA)
+    text(grconvertX(0.005, "ndc", "user"), grconvertY(0.995, "ndc", "user"),
+         label, adj = c(0, 1), cex = label_cex)
+    par(op)
   }, error = function(e) {
     plot.new(); text(0.5, 0.5, paste("Plot failed:", conditionMessage(e)))
   })
